@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rinchenpong Constituency – Bhutia and Lepcha voters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--ink:#10233a;--ink2:#17304d;--snow:#f2f5f7;--card:#fff;--line:#d9e0e6;--mute:#5d6b7a;
+--bh:#e0a100;--bhT:#a56d00;--lp:#1f8a70;--lpT:#16705a;--ot:#b4bec9;--m:#3a6ea5;--f:#c2567f;
+--bhH:#f2b632;--lpH:#4cc9a4;--otH:#5c7189;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--snow);color:var(--ink);font:15px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,.brand b{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.01em}
+:focus-visible{outline:3px solid var(--bh);outline-offset:2px}
+.top{background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,calc((100% - 1120px)/2))}
+.brand{display:flex;align-items:center;gap:10px}.brand b{font-size:18px;font-weight:700}.brand span{color:#9fb1c4;font-size:13px}
+.acts{display:flex;gap:8px}
+.btn{font:inherit;font-weight:600;font-size:14px;border:1px solid #3b5573;background:transparent;color:#fff;padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-block}
+.btn:hover{background:var(--ink2)}.btn.pri{background:var(--bhH);border-color:var(--bhH);color:var(--ink)}.btn.pri:hover{background:#ffc94d}
+.hero{background:var(--ink);color:#fff;position:relative;padding:34px max(16px,calc((100% - 1120px)/2)) 96px}
+.hero h1{font-size:clamp(28px,4.6vw,48px);line-height:1.08;margin:0 0 6px;max-width:19em;font-weight:700}
+.hero h1 .b{color:var(--bhH)}.hero h1 .l{color:var(--lpH)}
+.hero p{margin:0 0 22px;color:#a9bacb;max-width:44em}
+.ridge{position:absolute;left:0;bottom:-1px;width:100%;height:70px;display:block}
+.band{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--line);gap:2px}
+.band i{display:block;min-width:0}.band .b{background:var(--bh)}.band .l{background:var(--lp)}.band .o{background:var(--ot)}
+.hero .band{height:38px;border-radius:10px;background:var(--otH)}.hero .band .b{background:var(--bhH)}.hero .band .l{background:var(--lpH)}.hero .band .o{background:var(--otH)}
+.hero .band i{animation:grow 1s cubic-bezier(.2,.7,.2,1) both}
+.legend{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px}
+.legend div{display:flex;flex-direction:column;line-height:1.2}.legend small{color:#a9bacb;font-size:13px}.legend strong{font-size:22px;font-family:"Bricolage Grotesque",sans-serif}
+.legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.drop{display:block;border:2px dashed #3b5573;border-radius:var(--r);padding:34px 20px;text-align:center;cursor:pointer;max-width:560px;color:#d5e0ea}
+.drop:hover,.drop.over{border-color:var(--bhH);background:var(--ink2)}.drop b{display:block;font-size:17px;color:#fff}
+.wrapm{max-width:1120px;margin:-30px auto 0;padding:0 16px 60px;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.card h2{font-size:19px;margin:0 0 2px}.card .hint{color:var(--mute);font-size:13px;margin:0 0 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}.two .card{margin:0}.wrapm .two{margin-bottom:16px}
+.r{display:grid;grid-template-columns:minmax(150px,1.1fr) 2fr minmax(150px,.9fr);gap:6px 16px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.r.h{border-top:0;padding:0 0 6px;color:var(--mute);font-size:12.5px;font-weight:600}
+.nm b{display:block;font-weight:600}.nm span{color:var(--mute);font-size:12.5px}
+.ct{display:flex;gap:14px;justify-content:flex-end;font-variant-numeric:tabular-nums;font-weight:600}
+.ct span{min-width:44px;text-align:right}.ct small{display:block;font-weight:400;color:var(--mute);font-size:11.5px}
+.cb{color:var(--bhT)}.cl{color:var(--lpT)}.co{color:var(--ink)}
+.r .band i{animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{width:0}}@keyframes rise{from{height:0}}
+.g{display:grid;grid-template-columns:70px 1fr 90px;gap:10px;align-items:center;margin:11px 0;font-size:14px}
+.g .band{height:22px}.g .band .m{background:var(--m)}.g .band .f{background:var(--f)}.g small{color:var(--mute);text-align:right}
+.key{display:flex;gap:16px;color:var(--mute);font-size:12.5px;margin-bottom:6px}.key u{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;text-decoration:none}
+.age{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.pair{height:150px;display:flex;align-items:flex-end;justify-content:center;gap:6px;border-bottom:2px solid var(--line)}
+.pair i{width:30%;max-width:34px;border-radius:6px 6px 0 0;animation:rise .8s cubic-bezier(.2,.7,.2,1) both}.pair .b{background:var(--bh)}.pair .l{background:var(--lp)}
+.age b{display:block;margin-top:6px;font-size:14px}.age small{display:block;color:var(--mute);font-size:12px;line-height:1.35}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:600;font-size:12.5px}
+.ok{color:var(--lpT)}.warn{color:#9a5b00}.note{color:var(--mute);font-size:13px}.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:600;font-size:16px}details[open] summary{margin-bottom:10px}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--snow);color:var(--ink)}
+.dz{position:fixed;inset:0;background:rgba(16,35,58,.86);color:#fff;display:none;place-items:center;font:700 26px "Bricolage Grotesque",sans-serif;z-index:9}.dz.on{display:grid}
+@media(max-width:720px){.r{grid-template-columns:1fr}.r.h{display:none}.ct{justify-content:flex-start}.brand span{display:none}.hero{padding-bottom:84px}}
+.prog{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(460px,calc(100% - 32px));background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px 16px;z-index:10;box-shadow:0 10px 30px rgba(16,35,58,.35)}
+.prog[hidden]{display:none}.pt{display:flex;justify-content:space-between;gap:12px;font-weight:600}.pt span{font-variant-numeric:tabular-nums;color:var(--bhH)}
+.ps{color:#a9bacb;font-size:13px;margin:2px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptrack{height:8px;border-radius:99px;background:#2c4766;overflow:hidden}.pfill{height:100%;width:0;background:var(--bhH);border-radius:99px;transition:width .3s ease}.prog.done .pfill{background:var(--lpH)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><path d="M0 22 10 4l5 8 4-6 11 16z" fill="#f2b632"/><path d="M10 4l3 5-3 2-3-2z" fill="#fff"/></svg><b>Rinchenpong Constituency</b><span>Bhutia and Lepcha voters</span></div>
+  <div class="acts"><button class="btn" id="csv" hidden>Download CSV</button><label class="btn pri" for="file">Add files</label></div>
+</header>
+<input type="file" id="file" accept=".xlsx,.xls" multiple hidden>
+<section class="hero"><div id="hero"></div>
+<svg class="ridge" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70V40l80-22 60 18 100-30 70 28 90-16 110 24 80-34 100 30 90-14 110 26 90-22 120 20V70z" fill="#1b3858"/><path d="M0 70V54l110-20 80 16 120-26 90 24 110-12 120 22 90-24 110 20 100-10 120 18 150-14V70z" fill="#f2f5f7"/></svg>
+</section>
+<main class="wrapm" id="main"></main>
+<div class="prog" id="prog" role="status" aria-live="polite" hidden><div class="pt"><b id="ptitle"></b><span id="ppct">0%</span></div><div class="ps" id="psub"></div><div class="ptrack"><div class="pfill" id="pbar"></div></div></div>
+<div class="dz" id="dz">Drop Excel files to add them</div>
+
+<script>
+function parseMeta(sheets, filename) {
+  const first = (sheets[0] && sheets[0][0] && sheets[0][0].join(' ')) || '';
+  const pick = (re) => { const m = first.match(re); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; };
+  const exp = first.match(/Male\s*:\s*(\d+)\s*Female\s*:\s*(\d+)\s*Total\s*:\s*(\d+)/i);
+  return {
+    tc: pick(/TC No\.?\s*&\s*Name\s*:\s*\d*\.?\s*(.+?)\s*GPU No/is),
+    gpu: pick(/GPU No\.?\s*&\s*Name\s*:\s*\d*\.?\s*(.+?)\s*(?:\n|Ward No)/is),
+    ward: pick(/Ward No\.?\s*&\s*Name\s*:\s*\d*\.?\s*(.+?)\s*(?:\n|Polling)/is) || filename.replace(/\.xlsx?$/i, ''),
+    station: pick(/Polling Station No\.?\s*&\s*Name\s*:\s*(.+?)\s*Total Voters/is),
+    expected: exp ? { m: +exp[1], f: +exp[2], total: +exp[3] } : null
+  };
+}
+function buildRec(g) {
+  const t = g.parts.join(' ').replace(/\s+/g, ' ').trim();
+  const epic = (g.hdr.join(' ').match(/EPIC\s*NO\.?\s*:?\s*([A-Z0-9]+)/i) || [])[1] || '';
+  const REL = "(?:Father|Husband|Mother|Wife|Guardian|Other)'?s?";
+  const nm = t.match(new RegExp("Name\\s*:\\s*(.*?)\\s*(?=" + REL + "\\b|\\bAge\\s*:|$)", 'i'));
+  const rl = t.match(new RegExp("\\b" + REL + "\\s*(?:Name)?\\s*:?\\s*(.*?)\\s*(?=\\bAge\\s*:|\\bGender|$)", 'i'));
+  const age = t.match(/Age\s*:\s*(\d{1,3})/i);
+  let gender = null;
+  const g1 = t.match(/Gender\s*:\s*([MF])\b/i);
+  if (g1) gender = g1[1].toUpperCase();
+  else {
+    const rest = t.split(/Gender\s*:/i)[1] || '';
+    const g2 = rest.match(/\b([MF])\b/);
+    if (g2) gender = g2[1];
+  }
+  return { serial: g.serial, epic, name: nm ? nm[1].trim() : '', rel: rl ? rl[1].trim() : '', age: age ? +age[1] : null, gender, raw: t };
+}
+function parseRoll(sheets, filename) {
+  const meta = parseMeta(sheets, filename), recs = [];
+  const HEAD = /^N\s*(\d+)(\s|$)/;
+  for (const rows of sheets) {
+    let cur = null;
+    const flush = () => { if (cur) cur.forEach(g => recs.push(buildRec(g))); cur = null; };
+    const gi = (col) => { let k = 0; cur.forEach((g, i) => { if (g.start <= col) k = i; }); return k; };
+    for (const row of rows) {
+      const heads = [];
+      row.forEach((c, i) => { const m = String(c).trim().match(HEAD); if (m) heads.push({ col: i, serial: +m[1] }); });
+      if (heads.length) {
+        flush();
+        cur = heads.map(h => ({ start: h.col, serial: h.serial, hdr: [], parts: [] }));
+        row.forEach((c, i) => { if (String(c).trim()) cur[gi(i)].hdr.push(String(c)); });
+      } else if (cur) {
+        row.forEach((c, i) => { if (String(c).trim()) cur[gi(i)].parts.push(String(c)); });
+      }
+    }
+    flush();
+  }
+  return { meta, recs };
+}
+
+
+const files = [];
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-IN');
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '–';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const BANDS = [['18–29', 0, 29], ['30–44', 30, 44], ['45–59', 45, 59], ['60+', 60, 200]];
+const KW = { B: 'BHUTIA, BHUTIYA, BHOTIA', L: 'LEPCHA, LEPCHAH, LEPCHAS' };
+
+const tick = () => new Promise(r => setTimeout(r, 40));
+function progress(p, title, sub, done) {
+  const el = $('prog'); el.hidden = false; el.classList.toggle('done', !!done);
+  $('pbar').style.width = p + '%'; $('ppct').textContent = Math.round(p) + '%'; $('ptitle').textContent = title; $('psub').textContent = sub || '';
+}
+let queue = Promise.resolve();
+const addFiles = list => { queueBusy = true; return (queue = queue.then(() => loadFiles(list)).then(() => { queueBusy = false; })); };
+async function loadFiles(list) {
+  const n = list.length; if (!n) return;
+  const at = (i, s) => 92 * (i + s) / n; // files use 0–92%, drawing the charts the rest
+  for (let i = 0; i < n; i++) {
+    const f = list[i], lab = `File ${i + 1} of ${n} · ${f.name}`;
+    try {
+      progress(at(i, 0), 'Reading file', lab); await tick();
+      const buf = await f.arrayBuffer();
+      progress(at(i, .25), 'Opening workbook', lab); await tick();
+      const wb = XLSX.read(buf, { type: 'array' });
+      progress(at(i, .6), 'Finding voters', lab); await tick();
+      const sheets = wb.SheetNames.map(nm => XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, defval: '', raw: true }));
+      const { meta, recs } = parseRoll(sheets, f.name);
+      const seen = new Set();
+      recs.forEach(r => { const k = [r.name, r.rel, r.age, r.gender].join('|'); r.dup = seen.has(k); seen.add(k); });
+      const item = { name: f.name, meta, recs }, j = files.findIndex(x => x.name === f.name);
+      if (j >= 0) files[j] = item; else files.push(item);
+      progress(at(i, 1), 'Found ' + fmt(recs.length) + ' voters', lab); await tick();
+    } catch (e) { alert('Could not read ' + f.name + ': ' + e.message); }
+  }
+  progress(94, 'Building charts', fmt(files.length) + ' file' + (files.length > 1 ? 's' : '') + ' loaded'); await tick();
+  render();
+  progress(100, 'Done', fmt(files.reduce((a, f) => a + f.recs.length, 0)) + ' voters from ' + files.length + ' file' + (files.length > 1 ? 's' : ''), true);
+  setTimeout(() => { if (!queueBusy) $('prog').hidden = true; }, 1600);
+}
+let queueBusy = false;
+const words = s => s.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+function classify(r, B, L) {
+  const t = new Set(r.name.toUpperCase().split(/[^A-Z]+/));
+  const b = B.some(w => t.has(w)), l = L.some(w => t.has(w));
+  if (b && !l) return 'b'; if (l && !b) return 'l'; if (b && l) return 'x';
+  const t2 = new Set((r.rel + ' ' + r.name).toUpperCase().split(/[^A-Z]+/));
+  return B.concat(L).some(w => t2.has(w)) ? 'r' : 'o';
+}
+const blank = () => ({ t: 0, b: 0, l: 0, o: 0, bM: 0, bF: 0, lM: 0, lF: 0, oM: 0, oF: 0 });
+function add(a, r, c) { a.t++; const k = c === 'b' ? 'b' : c === 'l' ? 'l' : 'o'; a[k]++; if (r.gender === 'M' || r.gender === 'F') a[k + r.gender]++; }
+
+function analyse() {
+  const B = words($('kwB') ? $('kwB').value : KW.B), L = words($('kwL') ? $('kwL').value : KW.L), ex = $('exDup') && $('exDup').checked;
+  const all = blank(), byWard = [], byGpu = {}, age = BANDS.map(() => ({ b: 0, l: 0, o: 0 })), review = [];
+  let dups = 0;
+  files.forEach(f => {
+    const w = blank();
+    f.recs.forEach(r => {
+      if (r.dup) { dups++; if (ex) return; }
+      const c = classify(r, B, L); add(w, r, c);
+      if (r.age != null) { const i = BANDS.findIndex(x => r.age >= x[1] && r.age <= x[2]); if (i >= 0) age[i][c === 'b' ? 'b' : c === 'l' ? 'l' : 'o']++; }
+      if (c === 'r' || c === 'x') review.push({ file: f.meta.ward, serial: r.serial, text: r.raw });
+    });
+    const g = f.meta.gpu || 'Unknown GPU';
+    byWard.push({ ward: f.meta.ward, gpu: g, s: w });
+    const gg = byGpu[g] = byGpu[g] || blank();
+    for (const k in w) { gg[k] += w[k]; all[k] += w[k]; }
+  });
+  return { all, byWard, byGpu, age, review, dups };
+}
+const seg = (v, tot, c, t) => v ? `<i class="${c}" style="width:${100 * v / tot}%" title="${t}: ${fmt(v)}"></i>` : '';
+const band = s => `<div class="band">${seg(s.b, s.t, 'b', 'Bhutia')}${seg(s.l, s.t, 'l', 'Lepcha')}${seg(s.o, s.t, 'o', 'Others')}</div>`;
+const row = (name, sub, s) => `<div class="r"><div class="nm"><b>${esc(name)}</b><span>${esc(sub)}</span></div>${band(s)}<div class="ct"><span class="cb">${fmt(s.b)}<small>${pct(s.b, s.t)}</small></span><span class="cl">${fmt(s.l)}<small>${pct(s.l, s.t)}</small></span><span class="co">${fmt(s.t)}<small>voters</small></span></div></div>`;
+const rhead = '<div class="r h"><div></div><div></div><div class="ct"><span>Bhutia</span><span>Lepcha</span><span>Total</span></div></div>';
+
+function render() {
+  const keep = { B: $('kwB') ? $('kwB').value : KW.B, L: $('kwL') ? $('kwL').value : KW.L, ex: $('exDup') ? $('exDup').checked : false };
+  $('csv').hidden = !files.length;
+  if (!files.length) {
+    $('hero').innerHTML = `<h1>See the Bhutia and Lepcha voters of Rinchenpong.</h1><p>Add the electoral roll Excel files, one per ward. Files stay in your browser and are never uploaded.</p><label class="drop" for="file"><b>Choose Excel files</b>or drop them anywhere on this page</label>`;
+    $('main').innerHTML = ''; return;
+  }
+  const d = analyse(), a = d.all, tc = files.map(f => f.meta.tc).find(Boolean), ng = Object.keys(d.byGpu).length;
+  $('hero').innerHTML = `<h1><span class="b">${pct(a.b, a.t)}</span> of the ${fmt(a.t)} voters are Bhutia and <span class="l">${pct(a.l, a.t)}</span> are Lepcha.</h1>
+  <p>${files.length} ward${files.length > 1 ? 's' : ''} in ${ng} Gram Panchayat Unit${ng > 1 ? 's' : ''}${tc ? ' · ' + esc(tc) : ''}</p>
+  <div class="band">${seg(a.b, a.t, 'b', 'Bhutia')}${seg(a.l, a.t, 'l', 'Lepcha')}${seg(a.o, a.t, 'o', 'Others')}</div>
+  <div class="legend"><div><small><span class="dot" style="background:var(--bhH)"></span>Bhutia</small><strong>${fmt(a.b)}</strong></div><div><small><span class="dot" style="background:var(--lpH)"></span>Lepcha</small><strong>${fmt(a.l)}</strong></div><div><small><span class="dot" style="background:var(--otH)"></span>Others</small><strong>${fmt(a.o)}</strong></div></div>`;
+  const gen = (lab, m, f) => `<div class="g"><div>${lab}</div><div class="band"><i class="m" style="width:${100 * m / ((m + f) || 1)}%"></i><i class="f" style="width:${100 * f / ((m + f) || 1)}%"></i></div><small>${pct(f, m + f)} women</small></div>`;
+  const mx = Math.max(1, ...d.age.map(x => Math.max(x.b, x.l))), h = v => v ? Math.max(3, 100 * v / mx) : 0;
+  const age = d.age.map((x, i) => `<div><div class="pair"><i class="b" style="height:${h(x.b)}%"></i><i class="l" style="height:${h(x.l)}%"></i></div><b>${BANDS[i][0]}</b><small>Bhutia ${x.b}<br>Lepcha ${x.l}</small></div>`).join('');
+  const gpus = Object.keys(d.byGpu).sort().map(g => row(g, 'Gram Panchayat Unit', d.byGpu[g])).join('');
+  const wards = d.byWard.sort((x, y) => x.gpu.localeCompare(y.gpu) || x.ward.localeCompare(y.ward)).map(w => row(w.ward, w.gpu, w.s)).join('');
+  const frows = files.map((f, i) => {
+    const e = f.meta.expected, n = f.recs.length, mm = f.recs.filter(r => r.gender === 'M').length, ff = f.recs.filter(r => r.gender === 'F').length;
+    const ok = e ? e.total === n : null, gok = e ? e.m === mm && e.f === ff : null, dd = f.recs.filter(r => r.dup).length;
+    const tick = v => v == null ? '' : v ? '<span class="ok">✓</span>' : '<span class="warn">⚠</span>';
+    return `<tr><td>${esc(f.meta.ward)}</td><td>${n}${e ? ' / ' + e.total : ''} ${tick(ok)}</td><td>M ${mm}${e ? ' / ' + e.m : ''}, F ${ff}${e ? ' / ' + e.f : ''} ${tick(gok)}</td><td>${dd || '–'}</td><td><button class="btn" style="color:var(--ink);border-color:var(--line);padding:2px 10px" data-rm="${i}">Remove</button></td></tr>`;
+  }).join('');
+  $('main').innerHTML = `
+  <div class="two">
+    <div class="card"><h2>Gender</h2><p class="hint">Share of women within each group</p><div class="key"><span><u style="background:var(--m)"></u>Men</span><span><u style="background:var(--f)"></u>Women</span></div>${gen('Bhutia', a.bM, a.bF)}${gen('Lepcha', a.lM, a.lF)}${gen('Others', a.oM, a.oF)}</div>
+    <div class="card"><h2>Age</h2><p class="hint">Bhutia and Lepcha voters by age group</p><div class="key"><span><u style="background:var(--bh)"></u>Bhutia</span><span><u style="background:var(--lp)"></u>Lepcha</span></div><div class="age">${age}</div></div>
+  </div>
+  <div class="card"><h2>Gram Panchayat Units</h2><p class="hint">Bar shows Bhutia, Lepcha and others as a share of voters</p>${rhead}${gpus}</div>
+  <div class="card"><h2>Wards</h2><p class="hint">${d.byWard.length} loaded</p>${rhead}${wards}</div>
+  <div class="card"><details><summary>Data checks</summary>
+    <p class="note">Compares the voters read from each file with the totals printed in its header.</p>
+    <div class="scroll"><table><thead><tr><th>Ward</th><th>Voters read / expected</th><th>Gender read / expected</th><th>Suspect repeats</th><th></th></tr></thead><tbody>${frows}</tbody></table></div>
+    ${d.dups ? `<p class="warn">${d.dups} record${d.dups > 1 ? 's' : ''} repeat another voter’s name, relative, age and gender under a different EPIC number. This usually means a spreadsheet conversion error. Tick “Exclude suspected repeats” below to remove them.</p>` : ''}
+    ${d.review.length ? `<p><b>${d.review.length} voter${d.review.length > 1 ? 's' : ''} to review.</b> <span class="note">Their own name has no keyword (or has both) but a relative’s name does. They are counted as Others.</span></p><div class="scroll"><table><tbody>${d.review.map(r => `<tr><td>${esc(r.file)}</td><td>#${r.serial}</td><td style="text-align:left">${esc(r.text)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  </details></div>
+  <div class="card"><details><summary>Settings</summary>
+    <p class="note">A voter is counted by the words in their own name. Separate words with commas, for example Lepcha clan names.</p>
+    <div class="two"><div><label class="note">Bhutia words</label><textarea id="kwB" rows="2"></textarea></div><div><label class="note">Lepcha words</label><textarea id="kwL" rows="2"></textarea></div></div>
+    <p><label><input type="checkbox" id="exDup"> Exclude suspected repeats</label></p><button class="btn" style="color:var(--ink);border-color:var(--ink)" id="apply">Update numbers</button>
+  </details></div>`;
+  $('kwB').value = keep.B; $('kwL').value = keep.L; $('exDup').checked = keep.ex;
+  $('apply').onclick = render;
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { files.splice(+b.dataset.rm, 1); render(); });
+  $('csv').onclick = () => downloadCsv(d);
+}
+function downloadCsv(d) {
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const rows = [['Ward', 'GPU', 'Voters', 'Bhutia', 'Bhutia %', 'Lepcha', 'Lepcha %', 'Others']];
+  d.byWard.forEach(w => rows.push([w.ward, w.gpu, w.s.t, w.s.b, pct(w.s.b, w.s.t), w.s.l, pct(w.s.l, w.s.t), w.s.o]));
+  rows.push(['TOTAL', '', d.all.t, d.all.b, pct(d.all.b, d.all.t), d.all.l, pct(d.all.l, d.all.t), d.all.o]);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'rinchenpong_bhutia_lepcha_summary.csv'; a.click();
+}
+$('file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+let depth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); depth++; $('dz').classList.add('on'); });
+addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('dz').classList.remove('on'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); depth = 0; $('dz').classList.remove('on'); addFiles([...e.dataTransfer.files].filter(f => /\.xlsx?$/i.test(f.name))); });
+render();
+</script>
+</body>
+</html>
