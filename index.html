@@ -6,6 +6,7 @@
 <title>Rinchenpong Constituency – Bhutia and Lepcha voters</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--ink:#10233a;--ink2:#17304d;--snow:#f2f5f7;--card:#fff;--line:#d9e0e6;--mute:#5d6b7a;
@@ -57,6 +58,11 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:7px 8px
 .ok{color:var(--lpT)}.warn{color:#9a5b00}.note{color:var(--mute);font-size:13px}.scroll{overflow-x:auto}
 details summary{cursor:pointer;font-weight:600;font-size:16px}details[open] summary{margin-bottom:10px}
 textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--snow);color:var(--ink)}
+.btn.dk{color:var(--ink);border-color:var(--line)}.btn.dk:hover{background:var(--snow)}.btn.solid{background:var(--ink);border-color:var(--ink);color:#fff}.btn.solid:hover{background:var(--ink2)}
+dialog{border:0;border-radius:var(--r);padding:22px;width:min(380px,calc(100% - 32px));color:var(--ink)}dialog::backdrop{background:rgba(16,35,58,.6)}
+dialog h2{margin:0 0 4px;font-size:20px}dialog label{display:block;font-size:13px;color:var(--mute);margin-top:12px}
+dialog input,.card input[type=text]{display:block;width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-top:4px;color:var(--ink);background:#fff}
+.row2{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.stage{border:2px solid var(--bh)}.tag{font-size:12px;color:var(--bhT);font-weight:600}
 .dz{position:fixed;inset:0;background:rgba(16,35,58,.86);color:#fff;display:none;place-items:center;font:700 26px "Bricolage Grotesque",sans-serif;z-index:9}.dz.on{display:grid}
 @media(max-width:720px){.r{grid-template-columns:1fr}.r.h{display:none}.ct{justify-content:flex-start}.brand span{display:none}.hero{padding-bottom:84px}}
 .prog{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(460px,calc(100% - 32px));background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px 16px;z-index:10;box-shadow:0 10px 30px rgba(16,35,58,.35)}
@@ -69,7 +75,7 @@ textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px
 <body>
 <header class="top">
   <div class="brand"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><path d="M0 22 10 4l5 8 4-6 11 16z" fill="#f2b632"/><path d="M10 4l3 5-3 2-3-2z" fill="#fff"/></svg><b>Rinchenpong Constituency</b><span>Bhutia and Lepcha voters</span></div>
-  <div class="acts"><button class="btn" id="csv" hidden>Download CSV</button><label class="btn pri" for="file">Add files</label></div>
+  <div class="acts"><button class="btn" id="csv" hidden>Download CSV</button><button class="btn" id="login" hidden>Admin</button><label class="btn pri" id="addlbl" for="file" hidden>Add files</label><span id="who" hidden style="color:#9fb1c4;font-size:13px;align-self:center"></span><button class="btn" id="logout" hidden>Sign out</button></div>
 </header>
 <input type="file" id="file" accept=".xlsx,.xls" multiple hidden>
 <section class="hero"><div id="hero"></div>
@@ -77,6 +83,9 @@ textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px
 </section>
 <main class="wrapm" id="main"></main>
 <div class="prog" id="prog" role="status" aria-live="polite" hidden><div class="pt"><b id="ptitle"></b><span id="ppct">0%</span></div><div class="ps" id="psub"></div><div class="ptrack"><div class="pfill" id="pbar"></div></div></div>
+<dialog id="dlg"><form id="lf"><h2>Admin sign in</h2><p class="note" style="margin:0">Only the administrator can add or remove data. Viewing needs no sign in.</p>
+<label>Email<input id="em" type="email" autocomplete="username" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
+<p class="warn" id="lerr" style="margin:10px 0 0"></p><div class="row2"><button type="button" class="btn dk" id="lc">Cancel</button><button class="btn solid" id="ls">Sign in</button></div></form></dialog>
 <div class="dz" id="dz">Drop Excel files to add them</div>
 
 <script>
@@ -133,24 +142,103 @@ function parseRoll(sheets, filename) {
 }
 
 
-const files = [];
+// ===== Configuration: paste your Project URL and Publishable key (Supabase → Connect, or Settings → API Keys) =====
+const SUPABASE_URL = 'https://eknsvweomepopubtggzr.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ydpfM7235QCC2qFddq99Fg_iwS7BUFM'; // starts with sb_publishable_
+const CONSTITUENCY = 'Rinchenpong';
+// ======================================================================================
+
+const configured = !SUPABASE_URL.startsWith('PASTE');
+const sb = configured ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let rows = [], staged = [], isAdmin = false, adminEmail = '', loaded = false, loadErr = '', lastComp = [], ht;
 const $ = id => document.getElementById(id);
-const fmt = n => n.toLocaleString('en-IN');
+const fmt = n => (n || 0).toLocaleString('en-IN');
 const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '–';
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BANDS = [['18–29', 0, 29], ['30–44', 30, 44], ['45–59', 45, 59], ['60+', 60, 200]];
 const KW = { B: 'BHUTIA, BHUTIYA, BHOTIA', L: 'LEPCHA, LEPCHAH, LEPCHAS' };
-
 const tick = () => new Promise(r => setTimeout(r, 40));
 function progress(p, title, sub, done) {
-  const el = $('prog'); el.hidden = false; el.classList.toggle('done', !!done);
+  clearTimeout(ht); const el = $('prog'); el.hidden = false; el.classList.toggle('done', !!done);
   $('pbar').style.width = p + '%'; $('ppct').textContent = Math.round(p) + '%'; $('ptitle').textContent = title; $('psub').textContent = sub || '';
 }
+const hideLater = ms => { clearTimeout(ht); ht = setTimeout(() => { $('prog').hidden = true; }, ms); };
+
+/* ---------- classification ---------- */
+const words = s => s.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+function classify(r, B, L) {
+  const t = new Set(r.name.toUpperCase().split(/[^A-Z]+/));
+  const b = B.some(w => t.has(w)), l = L.some(w => t.has(w));
+  if (b && !l) return 'b'; if (l && !b) return 'l'; if (b && l) return 'x';
+  const t2 = new Set((r.rel + ' ' + r.name).toUpperCase().split(/[^A-Z]+/));
+  return B.concat(L).some(w => t2.has(w)) ? 'r' : 'o';
+}
+const blank = () => ({ t: 0, b: 0, l: 0, o: 0, bM: 0, bF: 0, lM: 0, lF: 0, oM: 0, oF: 0 });
+function add(a, r, c) { a.t++; const k = c === 'b' ? 'b' : c === 'l' ? 'l' : 'o'; a[k]++; if (r.gender === 'M' || r.gender === 'F') a[k + r.gender]++; }
+
+// One parsed file -> one database row. Only counts are stored: no names, no EPIC numbers.
+function computeRow(f, B, L, ex) {
+  const s = blank(), age = BANDS.map(() => ({ b: 0, l: 0, o: 0 })), review = []; let dups = 0;
+  f.recs.forEach(r => {
+    if (r.dup) { dups++; if (ex) return; }
+    const c = classify(r, B, L), k = c === 'b' ? 'b' : c === 'l' ? 'l' : 'o'; add(s, r, c);
+    if (r.age != null) { const i = BANDS.findIndex(x => r.age >= x[1] && r.age <= x[2]); if (i >= 0) age[i][k]++; }
+    if (c === 'r' || c === 'x') review.push({ serial: r.serial, text: r.raw });
+  });
+  const e = f.meta.expected || {};
+  return {
+    review, row: {
+      constituency: CONSTITUENCY, tc: f.meta.tc || null, gpu: f.meta.gpu || 'Unknown GPU', ward: f.meta.ward,
+      total: s.t, bhutia: s.b, lepcha: s.l, others: s.o, b_m: s.bM, b_f: s.bF, l_m: s.lM, l_f: s.lF, o_m: s.oM, o_f: s.oF, age,
+      parsed: f.recs.length, parsed_m: f.recs.filter(r => r.gender === 'M').length, parsed_f: f.recs.filter(r => r.gender === 'F').length,
+      exp_total: e.total ?? null, exp_m: e.m ?? null, exp_f: e.f ?? null,
+      dups, dups_excluded: !!ex, review: review.length, source_file: f.name
+    }
+  };
+}
+const st = r => ({ t: r.total, b: r.bhutia, l: r.lepcha, o: r.others, bM: r.b_m, bF: r.b_f, lM: r.l_m, lF: r.l_f, oM: r.o_m, oF: r.o_f });
+function analyse() {
+  const all = blank(), byGpu = {}, age = BANDS.map(() => ({ b: 0, l: 0, o: 0 })); let dups = 0, review = 0;
+  const byWard = rows.map(r => {
+    const s = st(r), gg = byGpu[r.gpu] = byGpu[r.gpu] || blank();
+    for (const k in s) { gg[k] += s[k]; all[k] += s[k]; }
+    (r.age || []).forEach((x, i) => { age[i].b += x.b; age[i].l += x.l; age[i].o += x.o; });
+    dups += r.dups; review += r.review;
+    return { r, ward: r.ward, gpu: r.gpu, s };
+  });
+  return { all, byWard, byGpu, age, dups, review };
+}
+
+/* ---------- database ---------- */
+async function load(doneTitle) {
+  progress(25, 'Loading data', 'Contacting the database'); await tick();
+  const { data, error } = await sb.from('ward_stats').select('*').eq('constituency', CONSTITUENCY).order('gpu').order('ward');
+  loadErr = error ? error.message : ''; rows = error ? [] : data; loaded = true;
+  progress(85, 'Building charts', fmt(rows.length) + ' ward' + (rows.length === 1 ? '' : 's') + ' found'); await tick();
+  render(); progress(100, error ? 'Could not load data' : (doneTitle || 'Up to date'), error ? '' : fmt(rows.reduce((a, r) => a + r.total, 0)) + ' voters', !error); hideLater(error ? 3000 : 900);
+}
+async function save() {
+  const out = lastComp.map(c => c.row);
+  progress(30, 'Saving to database', out.length + ' ward' + (out.length > 1 ? 's' : '')); await tick();
+  const { data, error: e1 } = await sb.from('ward_stats').upsert(out, { onConflict: 'constituency,gpu,ward' }).select('id');
+  const error = e1 || (!data || data.length !== out.length ? { message: 'The database did not confirm the save (0 rows written). This account may not be allowed to write.' } : null);
+  if (error) { console.error(error); $('prog').hidden = true; alert('Could not save: ' + error.message + (/policy|permission|denied/i.test(error.message) ? '\nThis account is not allowed to write. Check the admin email in the SQL policy.' : '')); return; }
+  const n = out.length; staged = []; await load('Saved ' + n + ' ward' + (n > 1 ? 's' : '') + ' to the database');
+}
+async function removeWard(id) {
+  const r = rows.find(x => x.id === id); if (!r || !confirm('Remove ' + r.ward + ' from the database?')) return;
+  progress(40, 'Removing ward', r.ward); await tick();
+  const { data, error } = await sb.from('ward_stats').delete().eq('id', id).select();
+  if (error || !data.length) { $('prog').hidden = true; alert('Could not remove: ' + (error ? error.message : 'this account is not allowed to delete.')); return; }
+  await load();
+}
+
+/* ---------- reading Excel files (admin only) ---------- */
 let queue = Promise.resolve();
-const addFiles = list => { queueBusy = true; return (queue = queue.then(() => loadFiles(list)).then(() => { queueBusy = false; })); };
+const addFiles = list => (queue = queue.then(() => loadFiles(list)));
 async function loadFiles(list) {
   const n = list.length; if (!n) return;
-  const at = (i, s) => 92 * (i + s) / n; // files use 0–92%, drawing the charts the rest
+  const at = (i, s) => 95 * (i + s) / n;
   for (let i = 0; i < n; i++) {
     const f = list[i], lab = `File ${i + 1} of ${n} · ${f.name}`;
     try {
@@ -163,114 +251,120 @@ async function loadFiles(list) {
       const { meta, recs } = parseRoll(sheets, f.name);
       const seen = new Set();
       recs.forEach(r => { const k = [r.name, r.rel, r.age, r.gender].join('|'); r.dup = seen.has(k); seen.add(k); });
-      const item = { name: f.name, meta, recs }, j = files.findIndex(x => x.name === f.name);
-      if (j >= 0) files[j] = item; else files.push(item);
+      const item = { name: f.name, meta, recs }, j = staged.findIndex(x => x.name === f.name);
+      if (j >= 0) staged[j] = item; else staged.push(item);
       progress(at(i, 1), 'Found ' + fmt(recs.length) + ' voters', lab); await tick();
     } catch (e) { alert('Could not read ' + f.name + ': ' + e.message); }
   }
-  progress(94, 'Building charts', fmt(files.length) + ' file' + (files.length > 1 ? 's' : '') + ' loaded'); await tick();
-  render();
-  progress(100, 'Done', fmt(files.reduce((a, f) => a + f.recs.length, 0)) + ' voters from ' + files.length + ' file' + (files.length > 1 ? 's' : ''), true);
-  setTimeout(() => { if (!queueBusy) $('prog').hidden = true; }, 1600);
+  render(); progress(100, 'Ready to review', 'Check the numbers, then save to the database', true); hideLater(2000);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-let queueBusy = false;
-const words = s => s.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
-function classify(r, B, L) {
-  const t = new Set(r.name.toUpperCase().split(/[^A-Z]+/));
-  const b = B.some(w => t.has(w)), l = L.some(w => t.has(w));
-  if (b && !l) return 'b'; if (l && !b) return 'l'; if (b && l) return 'x';
-  const t2 = new Set((r.rel + ' ' + r.name).toUpperCase().split(/[^A-Z]+/));
-  return B.concat(L).some(w => t2.has(w)) ? 'r' : 'o';
-}
-const blank = () => ({ t: 0, b: 0, l: 0, o: 0, bM: 0, bF: 0, lM: 0, lF: 0, oM: 0, oF: 0 });
-function add(a, r, c) { a.t++; const k = c === 'b' ? 'b' : c === 'l' ? 'l' : 'o'; a[k]++; if (r.gender === 'M' || r.gender === 'F') a[k + r.gender]++; }
 
-function analyse() {
-  const B = words($('kwB') ? $('kwB').value : KW.B), L = words($('kwL') ? $('kwL').value : KW.L), ex = $('exDup') && $('exDup').checked;
-  const all = blank(), byWard = [], byGpu = {}, age = BANDS.map(() => ({ b: 0, l: 0, o: 0 })), review = [];
-  let dups = 0;
-  files.forEach(f => {
-    const w = blank();
-    f.recs.forEach(r => {
-      if (r.dup) { dups++; if (ex) return; }
-      const c = classify(r, B, L); add(w, r, c);
-      if (r.age != null) { const i = BANDS.findIndex(x => r.age >= x[1] && r.age <= x[2]); if (i >= 0) age[i][c === 'b' ? 'b' : c === 'l' ? 'l' : 'o']++; }
-      if (c === 'r' || c === 'x') review.push({ file: f.meta.ward, serial: r.serial, text: r.raw });
-    });
-    const g = f.meta.gpu || 'Unknown GPU';
-    byWard.push({ ward: f.meta.ward, gpu: g, s: w });
-    const gg = byGpu[g] = byGpu[g] || blank();
-    for (const k in w) { gg[k] += w[k]; all[k] += w[k]; }
-  });
-  return { all, byWard, byGpu, age, review, dups };
-}
+/* ---------- drawing ---------- */
 const seg = (v, tot, c, t) => v ? `<i class="${c}" style="width:${100 * v / tot}%" title="${t}: ${fmt(v)}"></i>` : '';
 const band = s => `<div class="band">${seg(s.b, s.t, 'b', 'Bhutia')}${seg(s.l, s.t, 'l', 'Lepcha')}${seg(s.o, s.t, 'o', 'Others')}</div>`;
 const row = (name, sub, s) => `<div class="r"><div class="nm"><b>${esc(name)}</b><span>${esc(sub)}</span></div>${band(s)}<div class="ct"><span class="cb">${fmt(s.b)}<small>${pct(s.b, s.t)}</small></span><span class="cl">${fmt(s.l)}<small>${pct(s.l, s.t)}</small></span><span class="co">${fmt(s.t)}<small>voters</small></span></div></div>`;
 const rhead = '<div class="r h"><div></div><div></div><div class="ct"><span>Bhutia</span><span>Lepcha</span><span>Total</span></div></div>';
+const tick2 = v => v == null ? '' : v ? '<span class="ok">✓</span>' : '<span class="warn">⚠</span>';
+const heroMsg = (h, p, extra) => { $('hero').innerHTML = `<h1>${h}</h1><p>${p}</p>${extra || ''}`; };
+
+function stagePanel() {
+  const kb = $('kwB') ? $('kwB').value : KW.B, kl = $('kwL') ? $('kwL').value : KW.L, ex = $('exDup') ? $('exDup').checked : false;
+  lastComp = staged.map(f => computeRow(f, words(kb), words(kl), ex));
+  const trs = lastComp.map(c => {
+    const r = c.row, exists = rows.some(x => x.gpu === r.gpu && x.ward === r.ward);
+    return `<tr><td>${esc(r.ward)}<br><span class="note">${esc(r.gpu)}</span>${exists ? ' <span class="tag">replaces saved</span>' : ''}</td><td>${r.parsed}${r.exp_total != null ? ' / ' + r.exp_total : ''} ${tick2(r.exp_total == null ? null : r.exp_total === r.parsed)}</td><td>${fmt(r.bhutia)}</td><td>${fmt(r.lepcha)}</td><td>${fmt(r.others)}</td><td>${r.dups || '–'}</td><td>${r.review || '–'}</td></tr>`;
+  }).join('');
+  const rev = lastComp.flatMap(c => c.review.map(v => `<tr><td>${esc(c.row.ward)}</td><td>#${v.serial}</td><td style="text-align:left">${esc(v.text)}</td></tr>`)).join('');
+  return `<div class="card stage"><h2>Ready to save ${staged.length} ward${staged.length > 1 ? 's' : ''}</h2>
+  <p class="hint">Check the numbers, then save. Only counts are stored: no names and no EPIC numbers. A ward already in the database is replaced.</p>
+  <div class="scroll"><table><thead><tr><th>Ward</th><th>Voters read / expected</th><th>Bhutia</th><th>Lepcha</th><th>Others</th><th>Suspect repeats</th><th>To review</th></tr></thead><tbody>${trs}</tbody></table></div>
+  ${rev ? `<details style="margin-top:12px"><summary>Voters to review</summary><p class="note">Own name has no keyword (or has both) but a relative’s name does. Counted as Others.</p><div class="scroll"><table><tbody>${rev}</tbody></table></div></details>` : ''}
+  <details style="margin-top:12px"><summary>Settings</summary><p class="note">A voter is counted by the words in their own name. Separate words with commas, for example Lepcha clan names.</p>
+  <div class="two"><div><label class="note">Bhutia words</label><input type="text" id="kwB" value="${esc(kb)}"></div><div><label class="note">Lepcha words</label><input type="text" id="kwL" value="${esc(kl)}"></div></div>
+  <p><label><input type="checkbox" id="exDup" ${ex ? 'checked' : ''}> Exclude suspected repeats (same name, relative, age and gender within a file)</label></p><button class="btn dk" id="apply">Update numbers</button></details>
+  <div class="row2" style="justify-content:flex-start;margin-top:16px"><button class="btn solid" id="save">Save to database</button><button class="btn dk" id="discard">Discard</button></div></div>`;
+}
 
 function render() {
-  const keep = { B: $('kwB') ? $('kwB').value : KW.B, L: $('kwL') ? $('kwL').value : KW.L, ex: $('exDup') ? $('exDup').checked : false };
-  $('csv').hidden = !files.length;
-  if (!files.length) {
-    $('hero').innerHTML = `<h1>See the Bhutia and Lepcha voters of Rinchenpong.</h1><p>Add the electoral roll Excel files, one per ward. Files stay in your browser and are never uploaded.</p><label class="drop" for="file"><b>Choose Excel files</b>or drop them anywhere on this page</label>`;
-    $('main').innerHTML = ''; return;
+  authUI();
+  const stage = isAdmin && staged.length ? stagePanel() : '';
+  if (!configured) { heroMsg('Connect a database.', 'Open index.html in a text editor and paste your Supabase Project URL and Publishable key at the top of the script.'); $('main').innerHTML = ''; return; }
+  if (!loaded) return;
+  if (loadErr) { heroMsg('Could not load the data.', esc(loadErr)); $('main').innerHTML = stage; wire(); return; }
+  if (!rows.length) {
+    heroMsg('No voter data saved yet.', isAdmin ? 'Add the electoral roll Excel files, review the numbers, then save them. Everyone can then see the analysis without uploading.' : 'The administrator has not added any rolls yet. If you are the administrator, click Admin (top right) and sign in first.',
+      isAdmin ? '<label class="drop" for="file"><b>Choose Excel files</b>or drop them anywhere on this page</label>' : '');
+    $('main').innerHTML = stage; wire(); return;
   }
-  const d = analyse(), a = d.all, tc = files.map(f => f.meta.tc).find(Boolean), ng = Object.keys(d.byGpu).length;
+  const d = analyse(), a = d.all, tc = (rows.find(r => r.tc) || {}).tc, ng = Object.keys(d.byGpu).length;
+  const upd = new Date(Math.max(...rows.map(r => +new Date(r.updated_at)))).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   $('hero').innerHTML = `<h1><span class="b">${pct(a.b, a.t)}</span> of the ${fmt(a.t)} voters are Bhutia and <span class="l">${pct(a.l, a.t)}</span> are Lepcha.</h1>
-  <p>${files.length} ward${files.length > 1 ? 's' : ''} in ${ng} Gram Panchayat Unit${ng > 1 ? 's' : ''}${tc ? ' · ' + esc(tc) : ''}</p>
+  <p>${rows.length} ward${rows.length > 1 ? 's' : ''} in ${ng} Gram Panchayat Unit${ng > 1 ? 's' : ''}${tc ? ' · ' + esc(tc) : ''} · Updated ${upd}</p>
   <div class="band">${seg(a.b, a.t, 'b', 'Bhutia')}${seg(a.l, a.t, 'l', 'Lepcha')}${seg(a.o, a.t, 'o', 'Others')}</div>
   <div class="legend"><div><small><span class="dot" style="background:var(--bhH)"></span>Bhutia</small><strong>${fmt(a.b)}</strong></div><div><small><span class="dot" style="background:var(--lpH)"></span>Lepcha</small><strong>${fmt(a.l)}</strong></div><div><small><span class="dot" style="background:var(--otH)"></span>Others</small><strong>${fmt(a.o)}</strong></div></div>`;
   const gen = (lab, m, f) => `<div class="g"><div>${lab}</div><div class="band"><i class="m" style="width:${100 * m / ((m + f) || 1)}%"></i><i class="f" style="width:${100 * f / ((m + f) || 1)}%"></i></div><small>${pct(f, m + f)} women</small></div>`;
   const mx = Math.max(1, ...d.age.map(x => Math.max(x.b, x.l))), h = v => v ? Math.max(3, 100 * v / mx) : 0;
   const age = d.age.map((x, i) => `<div><div class="pair"><i class="b" style="height:${h(x.b)}%"></i><i class="l" style="height:${h(x.l)}%"></i></div><b>${BANDS[i][0]}</b><small>Bhutia ${x.b}<br>Lepcha ${x.l}</small></div>`).join('');
   const gpus = Object.keys(d.byGpu).sort().map(g => row(g, 'Gram Panchayat Unit', d.byGpu[g])).join('');
-  const wards = d.byWard.sort((x, y) => x.gpu.localeCompare(y.gpu) || x.ward.localeCompare(y.ward)).map(w => row(w.ward, w.gpu, w.s)).join('');
-  const frows = files.map((f, i) => {
-    const e = f.meta.expected, n = f.recs.length, mm = f.recs.filter(r => r.gender === 'M').length, ff = f.recs.filter(r => r.gender === 'F').length;
-    const ok = e ? e.total === n : null, gok = e ? e.m === mm && e.f === ff : null, dd = f.recs.filter(r => r.dup).length;
-    const tick = v => v == null ? '' : v ? '<span class="ok">✓</span>' : '<span class="warn">⚠</span>';
-    return `<tr><td>${esc(f.meta.ward)}</td><td>${n}${e ? ' / ' + e.total : ''} ${tick(ok)}</td><td>M ${mm}${e ? ' / ' + e.m : ''}, F ${ff}${e ? ' / ' + e.f : ''} ${tick(gok)}</td><td>${dd || '–'}</td><td><button class="btn" style="color:var(--ink);border-color:var(--line);padding:2px 10px" data-rm="${i}">Remove</button></td></tr>`;
-  }).join('');
-  $('main').innerHTML = `
+  const wards = d.byWard.map(w => row(w.ward, w.gpu, w.s)).join('');
+  const frows = rows.map(r => `<tr><td>${esc(r.ward)}</td><td>${r.parsed}${r.exp_total != null ? ' / ' + r.exp_total : ''} ${tick2(r.exp_total == null ? null : r.exp_total === r.parsed)}</td><td>M ${r.parsed_m}${r.exp_m != null ? ' / ' + r.exp_m : ''}, F ${r.parsed_f}${r.exp_f != null ? ' / ' + r.exp_f : ''} ${tick2(r.exp_m == null ? null : r.exp_m === r.parsed_m && r.exp_f === r.parsed_f)}</td><td>${r.dups || '–'}${r.dups && r.dups_excluded ? ' (excluded)' : ''}</td><td>${r.review || '–'}</td>${isAdmin ? `<td><button class="btn dk" style="padding:2px 10px" data-rm="${r.id}">Remove</button></td>` : ''}</tr>`).join('');
+  $('main').innerHTML = stage + `
   <div class="two">
     <div class="card"><h2>Gender</h2><p class="hint">Share of women within each group</p><div class="key"><span><u style="background:var(--m)"></u>Men</span><span><u style="background:var(--f)"></u>Women</span></div>${gen('Bhutia', a.bM, a.bF)}${gen('Lepcha', a.lM, a.lF)}${gen('Others', a.oM, a.oF)}</div>
     <div class="card"><h2>Age</h2><p class="hint">Bhutia and Lepcha voters by age group</p><div class="key"><span><u style="background:var(--bh)"></u>Bhutia</span><span><u style="background:var(--lp)"></u>Lepcha</span></div><div class="age">${age}</div></div>
   </div>
   <div class="card"><h2>Gram Panchayat Units</h2><p class="hint">Bar shows Bhutia, Lepcha and others as a share of voters</p>${rhead}${gpus}</div>
-  <div class="card"><h2>Wards</h2><p class="hint">${d.byWard.length} loaded</p>${rhead}${wards}</div>
+  <div class="card"><h2>Wards</h2><p class="hint">${rows.length} saved</p>${rhead}${wards}</div>
   <div class="card"><details><summary>Data checks</summary>
-    <p class="note">Compares the voters read from each file with the totals printed in its header.</p>
-    <div class="scroll"><table><thead><tr><th>Ward</th><th>Voters read / expected</th><th>Gender read / expected</th><th>Suspect repeats</th><th></th></tr></thead><tbody>${frows}</tbody></table></div>
-    ${d.dups ? `<p class="warn">${d.dups} record${d.dups > 1 ? 's' : ''} repeat another voter’s name, relative, age and gender under a different EPIC number. This usually means a spreadsheet conversion error. Tick “Exclude suspected repeats” below to remove them.</p>` : ''}
-    ${d.review.length ? `<p><b>${d.review.length} voter${d.review.length > 1 ? 's' : ''} to review.</b> <span class="note">Their own name has no keyword (or has both) but a relative’s name does. They are counted as Others.</span></p><div class="scroll"><table><tbody>${d.review.map(r => `<tr><td>${esc(r.file)}</td><td>#${r.serial}</td><td style="text-align:left">${esc(r.text)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-  </details></div>
-  <div class="card"><details><summary>Settings</summary>
-    <p class="note">A voter is counted by the words in their own name. Separate words with commas, for example Lepcha clan names.</p>
-    <div class="two"><div><label class="note">Bhutia words</label><textarea id="kwB" rows="2"></textarea></div><div><label class="note">Lepcha words</label><textarea id="kwL" rows="2"></textarea></div></div>
-    <p><label><input type="checkbox" id="exDup"> Exclude suspected repeats</label></p><button class="btn" style="color:var(--ink);border-color:var(--ink)" id="apply">Update numbers</button>
+    <p class="note">Voters read from each roll compared with the totals printed in its header.</p>
+    <div class="scroll"><table><thead><tr><th>Ward</th><th>Voters read / expected</th><th>Gender read / expected</th><th>Suspect repeats</th><th>To review</th>${isAdmin ? '<th></th>' : ''}</tr></thead><tbody>${frows}</tbody></table></div>
+    ${d.dups ? `<p class="warn">${d.dups} record${d.dups > 1 ? 's' : ''} repeat another voter’s name, relative, age and gender under a different EPIC number. This usually means a spreadsheet conversion error.</p>` : ''}
   </details></div>`;
-  $('kwB').value = keep.B; $('kwL').value = keep.L; $('exDup').checked = keep.ex;
-  $('apply').onclick = render;
-  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { files.splice(+b.dataset.rm, 1); render(); });
-  $('csv').onclick = () => downloadCsv(d);
+  wire();
 }
-function downloadCsv(d) {
+function wire() {
+  const g = id => $(id), on = (id, f) => { if (g(id)) g(id).onclick = f; };
+  on('apply', render); on('save', save); on('discard', () => { staged = []; render(); });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => removeWard(+b.dataset.rm));
+}
+function authUI() {
+  $('login').hidden = isAdmin || !configured; $('logout').hidden = !isAdmin; $('who').hidden = !isAdmin; $('who').textContent = adminEmail; $('addlbl').hidden = !isAdmin; $('csv').hidden = !rows.length;
+}
+function downloadCsv() {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  const rows = [['Ward', 'GPU', 'Voters', 'Bhutia', 'Bhutia %', 'Lepcha', 'Lepcha %', 'Others']];
-  d.byWard.forEach(w => rows.push([w.ward, w.gpu, w.s.t, w.s.b, pct(w.s.b, w.s.t), w.s.l, pct(w.s.l, w.s.t), w.s.o]));
-  rows.push(['TOTAL', '', d.all.t, d.all.b, pct(d.all.b, d.all.t), d.all.l, pct(d.all.l, d.all.t), d.all.o]);
+  const out = [['Ward', 'GPU', 'Voters', 'Bhutia', 'Bhutia %', 'Lepcha', 'Lepcha %', 'Others']];
+  rows.forEach(r => out.push([r.ward, r.gpu, r.total, r.bhutia, pct(r.bhutia, r.total), r.lepcha, pct(r.lepcha, r.total), r.others]));
+  const t = analyse().all; out.push(['TOTAL', '', t.t, t.b, pct(t.b, t.t), t.l, pct(t.l, t.t), t.o]);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+  a.href = URL.createObjectURL(new Blob([out.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
   a.download = 'rinchenpong_bhutia_lepcha_summary.csv'; a.click();
 }
-$('file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+
+/* ---------- events ---------- */
+$('csv').onclick = downloadCsv;
+$('file').onchange = e => { if (isAdmin) addFiles([...e.target.files]); e.target.value = ''; };
+$('login').onclick = () => { $('lerr').textContent = ''; $('dlg').showModal(); };
+$('lc').onclick = () => $('dlg').close();
+$('lf').onsubmit = async e => {
+  e.preventDefault(); $('ls').disabled = true; $('lerr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+  $('ls').disabled = false;
+  if (error) { $('lerr').textContent = error.message; return; }
+  $('pw').value = ''; $('dlg').close();
+};
+$('logout').onclick = async () => { await sb.auth.signOut(); staged = []; };
 let depth = 0;
-addEventListener('dragenter', e => { e.preventDefault(); depth++; $('dz').classList.add('on'); });
+addEventListener('dragenter', e => { e.preventDefault(); if (!isAdmin) return; depth++; $('dz').classList.add('on'); });
 addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('dz').classList.remove('on'); } });
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); depth = 0; $('dz').classList.remove('on'); addFiles([...e.dataTransfer.files].filter(f => /\.xlsx?$/i.test(f.name))); });
-render();
+addEventListener('drop', e => { e.preventDefault(); depth = 0; $('dz').classList.remove('on'); if (!isAdmin) { if (configured && e.dataTransfer.files.length) { alert('Please sign in as admin first (Admin button, top right). Then add the files.'); $('login').click(); } return; }
+  addFiles([...e.dataTransfer.files].filter(f => /\.xlsx?$/i.test(f.name))); });
+
+if (configured) {
+  sb.auth.onAuthStateChange((_e, s) => { isAdmin = !!s; adminEmail = s && s.user ? s.user.email : ''; render(); });
+  load();
+} else render();
 </script>
 </body>
 </html>
