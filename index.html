@@ -8,6 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{--ink:#10233a;--ink2:#17304d;--snow:#f2f5f7;--card:#fff;--line:#d9e0e6;--mute:#5d6b7a;
 --bh:#e0a100;--bhT:#a56d00;--lp:#1f8a70;--lpT:#16705a;--ot:#b4bec9;--m:#3a6ea5;--f:#c2567f;
@@ -70,6 +72,57 @@ dialog input,.card input[type=text]{display:block;width:100%;font:inherit;border
 .ps{color:#a9bacb;font-size:13px;margin:2px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptrack{height:8px;border-radius:99px;background:#2c4766;overflow:hidden}.pfill{height:100%;width:0;background:var(--bhH);border-radius:99px;transition:width .3s ease}.prog.done .pfill{background:var(--lpH)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== SIKKIM GPU POPULATION MAP ===== */
+.gis-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:0 auto 16px;max-width:1120px}
+.gis-card h2{font-size:19px;margin:0 0 2px}
+.gis-card .hint{color:var(--mute);font-size:13px;margin:0 0 14px;max-width:62em}
+.gis-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.gis-toolbar label{font-weight:600;font-size:14px}
+.gis-toolbar select,.gis-toolbar button{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+.gis-toolbar select{min-width:180px}
+.gis-toolbar .sp{flex:1}
+.gis-toolbar button.go{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.gis-toolbar button:hover{border-color:var(--ink)}
+#sikkimGpuMap{width:100%;height:clamp(380px,64vh,640px);border-radius:10px;border:1px solid var(--line);z-index:1;background:#eef2f5}
+.gis-legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:12.5px;color:var(--mute)}
+.gis-legend span{display:inline-flex;align-items:center;gap:6px}
+.gis-legend i{width:14px;height:14px;display:inline-block;border-radius:3px}
+.gis-legend .strip{width:46px;background:linear-gradient(90deg,#f3b9b0,#f2d79a,#b9e3b0,#a9d3ef,#d4b8ee)}
+.gis-legend .ring{background:#f2d79a;border:2.5px solid var(--ink)}
+.gis-legend .dot{border-radius:50%;background:var(--bhH);border:2px solid var(--ink);width:12px;height:12px}
+.gpu-zoomtip{background:rgba(16,35,58,.9);color:#fff;font:600 12.5px/1.3 "Instrument Sans",system-ui,sans-serif;padding:7px 12px;border-radius:999px;pointer-events:none;transition:opacity .25s}
+.gpu-zoomtip.off{opacity:0}
+/* on-map labels for the nine GPUs */
+.gpu-label{background:none;border:0}
+.gpu-label .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--bhH);border:2px solid var(--ink);box-shadow:0 0 0 3px rgba(255,255,255,.7)}
+.gpu-label .pill{position:absolute;transform:translate(-50%,-50%);background:#fff;border-radius:8px;padding:5px 8px 6px;min-width:96px;box-shadow:0 2px 10px rgba(16,35,58,.22);font:12px/1.25 "Instrument Sans",system-ui,sans-serif;color:var(--ink);white-space:nowrap;text-align:center;cursor:pointer}
+.gpu-label .pill b{display:block;font-size:12px}
+.gpu-label .pill em{font-style:normal;color:var(--mute);font-size:11.5px}
+.gpu-label .pill strong{font-size:13.5px}
+.gpu-bar{display:flex;height:5px;border-radius:3px;overflow:hidden;margin-top:4px;background:var(--ot)}
+.gpu-bar i{display:block}
+.gpu-label .dot,.gpu-label.hide .pill,.far .gpu-label .pill{display:none}
+.gpu-label.hide .dot,.far .gpu-label .dot{display:block}
+.gpu-name{background:none;border:0}
+.gpu-name span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 11.5px/1 "Instrument Sans",system-ui,sans-serif;color:#2c3e52;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.gpu-name.hide,.far .gpu-name{display:none}
+/* popup */
+.gpu-popup{font-family:"Instrument Sans",system-ui,sans-serif;color:var(--ink);min-width:200px}
+.gpu-popup h3{font-family:"Bricolage Grotesque",sans-serif;margin:0;font-size:17px}
+.gpu-popup .tot{color:var(--mute);font-size:13px;margin:0 0 8px}
+.gpu-popup .row{display:grid;grid-template-columns:12px 1fr auto auto;gap:6px;align-items:center;font-size:13px;padding:3px 0}
+.gpu-popup .row i{width:10px;height:10px;border-radius:2px}
+.gpu-popup .row span:last-child{color:var(--mute);min-width:3.2em;text-align:right}
+.gpu-popup .none{margin:4px 0 0;color:var(--mute);font-size:13px}
+.leaflet-popup-content-wrapper{border-radius:12px}
+@media(max-width:720px){
+  .gis-card{margin-left:12px;margin-right:12px;padding:14px}
+  .gis-toolbar label{width:100%}
+  .gis-toolbar select{flex:1 1 100%}
+  .gis-toolbar .sp{display:none}
+  .gis-toolbar button{flex:1}
+  #sikkimGpuMap{height:clamp(340px,60vh,520px)}
+}
 </style>
 </head>
 <body>
@@ -83,6 +136,34 @@ dialog input,.card input[type=text]{display:block;width:100%;font:inherit;border
 </section>
 <main class="wrapm" id="main"></main>
 <div class="prog" id="prog" role="status" aria-live="polite" hidden><div class="pt"><b id="ptitle"></b><span id="ppct">0%</span></div><div class="ps" id="psub"></div><div class="ptrack"><div class="pfill" id="pbar"></div></div></div>
+<!-- ===== SIKKIM GPU POPULATION MAP ===== -->
+<section class="gis-card">
+  <h2>Sikkim GPU Population Map</h2>
+  <p class="hint">Every Gram Panchayat Unit of Sikkim has its own colour. Population figures are available for nine GPUs, marked with a dark outline. Zoom in on them, or tap one, to see its population.</p>
+  <div class="gis-toolbar">
+    <label for="gpuMetric">Show on labels</label>
+    <select id="gpuMetric">
+      <option value="stat_total">Total population</option>
+      <option value="stat_bhutia">Bhutia population</option>
+      <option value="stat_lepcha">Lepcha population</option>
+      <option value="stat_others">Others population</option>
+    </select>
+    <span class="sp"></span>
+    <button type="button" class="go" id="gpuFocus">Zoom to the 9 GPUs</button>
+    <button type="button" id="gpuAll">Whole Sikkim</button>
+  </div>
+  <div id="sikkimGpuMap" role="region" aria-label="Map of Sikkim Gram Panchayat Units"></div>
+  <div class="gis-legend">
+    <span><i class="strip"></i> One colour per GPU</span>
+    <span><i class="ring"></i> Population figures available</span>
+    <span><i class="dot"></i> Zoom in to read figures</span>
+    <span><i style="background:var(--bh)"></i> Bhutia</span>
+    <span><i style="background:var(--lp)"></i> Lepcha</span>
+    <span><i style="background:var(--ot)"></i> Others</span>
+  </div>
+  <p id="gpuMapStatus" class="note" style="margin-top:10px">Loading GPU boundaries…</p>
+</section>
+<!-- ===== END SIKKIM GPU POPULATION MAP ===== -->
 <dialog id="dlg"><form id="lf"><h2>Admin sign in</h2><p class="note" style="margin:0">Only the administrator can add or remove data. Viewing needs no sign in.</p>
 <label>Email<input id="em" type="email" autocomplete="username" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
 <p class="warn" id="lerr" style="margin:10px 0 0"></p><div class="row2"><button type="button" class="btn dk" id="lc">Cancel</button><button class="btn solid" id="ls">Sign in</button></div></form></dialog>
@@ -365,6 +446,161 @@ if (configured) {
   sb.auth.onAuthStateChange((_e, s) => { isAdmin = !!s; adminEmail = s && s.user ? s.user.email : ''; render(); });
   load();
 } else render();
+
+/* ===== SIKKIM GPU POPULATION MAP (GeoJSON sits next to index.html) ===== */
+(function () {
+  const FILE = "./vi-bi-voters.geojson";
+  const el = document.getElementById("sikkimGpuMap"), statusEl = document.getElementById("gpuMapStatus"),
+        sel = document.getElementById("gpuMetric");
+  if (!el) return;
+  if (typeof L === "undefined") { statusEl.textContent = "The map library did not load. Check your internet connection and reload the page."; return; }
+
+  const NAMES = { stat_total: "Total", stat_bhutia: "Bhutia", stat_lepcha: "Lepcha", stat_others: "Others" };
+  const num = (p, k) => { const v = p[k]; if (v === null || v === undefined || v === "") return null; const n = +v; return Number.isFinite(n) ? n : null; };
+  const fmt = v => v == null ? "–" : v.toLocaleString("en-IN");
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nameOf = p => String(p.stat_gpu || p.Name || p.Name_1 || "Unnamed GPU").replace(/\s*GPU\s*$/i, "").trim();
+  const isState = p => String(p.STATE || "").toUpperCase() === "SIKKIM";
+  // golden-angle hues: neighbouring GPUs (stored in sequence) get clearly different colours
+  const colour = i => `hsl(${Math.round((i * 137.508) % 360)} 65% 80%)`;
+  const split = p => { const t = num(p, "stat_total") || 0, b = num(p, "stat_bhutia") || 0, l = num(p, "stat_lepcha") || 0, o = num(p, "stat_others") || 0; return { t, b, l, o }; };
+  const pct = (v, t) => t ? (100 * v / t) : 0;
+  const bar = s => `<div class="gpu-bar"><i style="width:${pct(s.b, s.t)}%;background:var(--bh)"></i><i style="width:${pct(s.l, s.t)}%;background:var(--lp)"></i><i style="width:${pct(s.o, s.t)}%;background:var(--ot)"></i></div>`;
+
+  const map = L.map(el, { zoomSnap: 0.5, scrollWheelZoom: false, minZoom: 7 });
+  // scroll-zoom only after the person clicks the map, so the page still scrolls normally
+  map.on("click focus", () => map.scrollWheelZoom.enable());
+  el.addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19
+  }).addTo(map);
+
+  const Tip = L.Control.extend({ onAdd() { const d = L.DomUtil.create("div", "gpu-zoomtip"); d.textContent = "Zoom in on the outlined GPUs to see population"; return d; } });
+  const tip = new Tip({ position: "topright" }).addTo(map);
+
+  let labels = [], names = [], pending = [], gpuLayer, allBounds, dataBounds, labelZoom = 12;
+
+  function popupHTML(p) {
+    const name = esc(nameOf(p));
+    if (num(p, "stat_total") == null) return `<div class="gpu-popup"><h3>${name}</h3><p class="none">No population figures for this GPU yet.</p></div>`;
+    const s = split(p), row = (c, n, v) => `<div class="row"><i style="background:${c}"></i><span>${n}</span><b>${fmt(v)}</b><span>${pct(v, s.t).toFixed(1)}%</span></div>`;
+    return `<div class="gpu-popup"><h3>${name}</h3><p class="tot">Total population <b>${fmt(s.t)}</b></p>${row("var(--bh)", "Bhutia", s.b)}${row("var(--lp)", "Lepcha", s.l)}${row("var(--ot)", "Others", s.o)}${bar(s)}</div>`;
+  }
+
+  function labelHTML(p) {
+    const k = sel.value, s = split(p);
+    return `<i class="dot"></i><div class="pill"><b>${esc(nameOf(p))}</b><em>${NAMES[k]}</em> <strong>${fmt(num(p, k))}</strong>${bar(s)}</div>`;
+  }
+
+  // hide labels that would overlap a bigger one; hidden ones fall back to a dot
+  function declutter() {
+    const far = map.getZoom() < labelZoom;
+    el.classList.toggle("far", far);
+    tip.getContainer().classList.toggle("off", !far);
+    if (gpuLayer) gpuLayer.setStyle(baseStyle);
+    if (far) return;
+    const placed = [], k = sel.value;
+    labels.slice().sort((a, b) => (num(b.p, k) || 0) - (num(a.p, k) || 0)).forEach(o => {
+      const e = o.m.getElement(); if (!e) return;
+      e.classList.remove("hide");
+      const r = e.querySelector(".pill").getBoundingClientRect();
+      const hit = placed.some(q => !(r.right + 4 < q.left || r.left - 4 > q.right || r.bottom + 4 < q.top || r.top - 4 > q.bottom));
+      if (hit) e.classList.add("hide"); else placed.push(r);
+    });
+    names.forEach(o => {
+      const e = o.m.getElement(); if (!e) return;
+      e.classList.remove("hide");
+      const r = e.firstChild.getBoundingClientRect();
+      const hit = placed.some(q => !(r.right + 2 < q.left || r.left - 2 > q.right || r.bottom + 2 < q.top || r.top - 2 > q.bottom));
+      if (hit) e.classList.add("hide"); else placed.push(r);
+    });
+  }
+
+  function refreshLabels() {
+    labels.forEach(o => o.m.setIcon(L.divIcon({ className: "gpu-label", html: labelHTML(o.p), iconSize: null })));
+    requestAnimationFrame(declutter);
+  }
+
+  function baseStyle(f) {
+    const has = num(f.properties, "stat_total") != null;
+    const near = map.getZoom() >= labelZoom;
+    return has ? { fillColor: f._c, fillOpacity: near ? 0.55 : 0.9, color: "#10233a", weight: near ? 3 : 2.2, opacity: 1 }
+               : { fillColor: f._c, fillOpacity: near ? 0.3 : 0.65, color: near ? "#5d6b7a" : "#ffffff", weight: near ? 1.4 : 0.8, opacity: 1, dashArray: near ? "4 3" : null };
+  }
+
+  async function init() {
+    try {
+      const res = await fetch(FILE);
+      if (!res.ok) throw new Error("Could not load vi-bi-voters.geojson. Keep it in the same folder as index.html.");
+      const data = await res.json();
+      if (!data || !Array.isArray(data.features)) throw new Error("vi-bi-voters.geojson is not a valid FeatureCollection.");
+
+      const state = data.features.find(f => isState(f.properties));
+      const gpus = data.features.filter(f => f.geometry && !isState(f.properties));
+      gpus.forEach((f, i) => f._c = colour(i));
+      if (!gpus.length) throw new Error("No GPU boundaries found in vi-bi-voters.geojson.");
+
+      // give the map a view FIRST: Leaflet only attaches layers once the map has a view
+      map.fitBounds(L.geoJSON({ type: "FeatureCollection", features: gpus }).getBounds(), { padding: [12, 12] });
+
+      if (state) { // soften everything outside Sikkim and draw a crisp state border
+        const polys = state.geometry.type === "Polygon" ? [state.geometry.coordinates] : state.geometry.coordinates;
+        const holes = polys.map(pl => pl[0].map(c => [c[1], c[0]]));
+        L.polygon([[[-85, -180], [-85, 180], [85, 180], [85, -180]], ...holes], { stroke: false, fillColor: "#eef2f5", fillOpacity: 0.65, interactive: false }).addTo(map);
+      }
+
+      gpuLayer = L.geoJSON({ type: "FeatureCollection", features: gpus }, {
+        style: baseStyle,
+        onEachFeature: (f, layer) => {
+          layer.bindPopup(() => popupHTML(f.properties), { maxWidth: 260, autoPanPadding: [16, 16] });
+          layer.bindTooltip(esc(nameOf(f.properties)), { sticky: true, direction: "top", opacity: 0.95 });
+          layer.on("mouseover", () => { layer.setStyle({ weight: 3, color: "#10233a", fillOpacity: 1 }); });
+          layer.on("mouseout", () => gpuLayer.resetStyle(layer));
+          pending.push({ f, layer });
+        }
+      }).addTo(map);
+
+      // now that the GPUs are on the map, place a label at the centre of each one
+      pending.forEach(({ f, layer }) => {
+        let c; try { c = layer.getCenter(); } catch (e) { c = layer.getBounds().getCenter(); }
+        const p = f.properties;
+        if (num(p, "stat_total") != null) {
+          const m = L.marker(c, { icon: L.divIcon({ className: "gpu-label", html: labelHTML(p), iconSize: null }), keyboard: false, zIndexOffset: 1000 })
+            .on("click", () => layer.openPopup(c)).addTo(map);
+          labels.push({ m, p, layer });
+        } else {
+          const m = L.marker(c, { icon: L.divIcon({ className: "gpu-name", html: `<span>${esc(nameOf(p))}</span>`, iconSize: null }), interactive: false, keyboard: false }).addTo(map);
+          names.push({ m });
+        }
+      });
+
+      if (state) L.geoJSON(state, { style: { fill: false, color: "#10233a", weight: 2, opacity: 0.8 }, interactive: false }).addTo(map);
+
+      allBounds = gpuLayer.getBounds();
+      dataBounds = L.featureGroup(labels.map(o => o.layer)).getBounds();
+      const fitAll = () => map.fitBounds(allBounds, { padding: [12, 12] });
+      const fitData = () => map.flyToBounds(dataBounds, { padding: [30, 30], maxZoom: 14, duration: 0.8 });
+      fitAll();
+      map.setMaxBounds(allBounds.pad(0.6));
+      // labels appear from the zoom level at which all nine GPUs fill the map
+      if (dataBounds.isValid()) labelZoom = Math.min(12, map.getBoundsZoom(dataBounds, false, L.point(60, 60)));
+
+      document.getElementById("gpuFocus").onclick = fitData;
+      document.getElementById("gpuAll").onclick = fitAll;
+      sel.addEventListener("change", refreshLabels);
+      map.on("zoomend moveend", declutter);
+      window.addEventListener("resize", () => { map.invalidateSize(); declutter(); });
+      declutter();
+
+      statusEl.textContent = `${gpus.length} GPUs on the map, ${labels.length} with population figures. Tap any GPU for its details.`;
+    } catch (err) {
+      console.error("GPU map error:", err);
+      statusEl.textContent = "Map error: " + err.message;
+    }
+  }
+  init();
+})();
 </script>
 </body>
 </html>
